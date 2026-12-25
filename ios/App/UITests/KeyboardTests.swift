@@ -64,6 +64,7 @@ final class KeyboardTests: XCTestCase {
 
     func testSettingsNumberBoxesClose() {
         app.tabBars.buttons["Settings"].tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
         for field in ["Base rate", "New rate", "Per mile", "Available"] {
             type("1", into: field)
             closeKeyboard()
@@ -77,6 +78,13 @@ final class KeyboardTests: XCTestCase {
         reveal(field)
         field.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "no keyboard for \(name)")
+        let focus = expectation(for: NSPredicate(format: "hasKeyboardFocus == true"), evaluatedWith: field)
+        if XCTWaiter.wait(for: [focus], timeout: 5) != .completed {
+            let state = app.debugDescription.split(separator: "\n")
+                .filter { $0.contains("TextField") || $0.contains("Keyboard") || $0.contains("Alert") || $0.contains("Sheet") }
+                .map { $0.trimmingCharacters(in: .whitespaces) }.joined(separator: " | ")
+            XCTFail("\(name) lost focus after the tap: \(state)")
+        }
         field.typeText(text)
     }
 
