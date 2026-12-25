@@ -212,6 +212,7 @@ struct StubField: View {
             TextField("0", text: $text)
                 .keyboardType(.decimalPad).multilineTextAlignment(.trailing).font(Theme.mono(17)).frame(width: 110)
                 .focused($focused)
+                .accessibilityLabel(title)
                 .onChange(of: focused) { _, f in if !f { commit() } }
         }
         .onAppear { text = shown }

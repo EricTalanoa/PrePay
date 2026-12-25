@@ -1,0 +1,58 @@
+# Wraps the Prepay package in a real app target, which TestFlight and the UI
+# tests need. Generate the Xcode project with: cd ios/App && xcodegen
+name: PrepayApp
+options:
+  bundleIdPrefix: app.prepay
+  deploymentTarget:
+    iOS: "17.0"
+  preGenCommand: cp ../AppIcon.png Assets.xcassets/AppIcon.appiconset/AppIcon.png
+packages:
+  PrepayPackage:
+    path: ..
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  PrepayApp:
+    type: application
+    platform: iOS
+    sources: [Sources, Assets.xcassets]
+    dependencies:
+      - package: PrepayPackage
+        product: Prepay
+    settings:
+      base:
+        PRODUCT_NAME: Prepay
+        # the package already has a module called Prepay
+        PRODUCT_MODULE_NAME: PrepayShell
+        PRODUCT_BUNDLE_IDENTIFIER: app.prepay.Prepay
+        INFOPLIST_FILE: ../Info.plist
+        GENERATE_INFOPLIST_FILE: YES
+        # only HTTPS and Apple's own crypto
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1"
+        # @main lives in the package, so it must be linked into the app itself
+        ENABLE_DEBUG_DYLIB: NO
+  PrepayUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: PrepayApp
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.0"
+schemes:
+  PrepayApp:
+    build:
+      targets:
+        PrepayApp: all
+        PrepayUITests: [test]
+    test:
+      targets: [PrepayUITests]
+    archive:
+      config: Release

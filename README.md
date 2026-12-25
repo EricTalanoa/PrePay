@@ -198,6 +198,23 @@ needs running again; a paid developer account lasts a year.
 
 The pay math has its own tests: `cd ios/PrepayCore && swift test`.
 
+## Sending a build to TestFlight
+
+Run the **TestFlight** workflow from the Actions tab. It builds the app, signs
+it with Apple's cloud-managed certificate and uploads it. It needs a paid
+Apple Developer membership, an app record for `app.prepay.Prepay` in App Store
+Connect, and these repository secrets:
+
+| Secret | What it is |
+| --- | --- |
+| `ASC_KEY_ID` | the ID of an App Store Connect API team key with the **Admin** role |
+| `ASC_ISSUER_ID` | the issuer ID shown above the keys |
+| `ASC_KEY_P8` | the whole text of the key's `.p8` file |
+| `APPLE_TEAM_ID` | the ten-character team ID from the membership page |
+
+[`ios/App`](ios/App/project.yml) wraps the package in an app target for this
+and for the UI tests (`xcodegen` makes the Xcode project).
+
 ## Running the web app
 
 ```
@@ -222,6 +239,7 @@ and commits them to `docs/screenshots/` on the branch it ran on.
 | --- | --- |
 | `ios/Sources/Prepay` | the iPhone app's screens, theme and Supabase sync |
 | `ios/PrepayCore` | the pay math, a line-for-line port of `src/lib`, with tests |
+| `ios/App` | the app target for TestFlight, and the UI tests |
 | `ios/Tests/PrepayScreenshots` | renders the README screenshots |
 | `src/` | the web app; `src/lib/pay.ts` is the pay math |
 | `supabase/migrations` | the database schema and row-level security |

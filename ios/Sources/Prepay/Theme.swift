@@ -252,17 +252,6 @@ struct LineRow: View {
     }
 }
 
-/// Minutes after midnight <-> a Date today, for the hour-and-minute pickers.
-func minutesBinding(_ get: @escaping () -> Int, _ set: @escaping (Int) -> Void) -> Binding<Date> {
-    Binding(
-        get: { Calendar.current.startOfDay(for: Date()).addingTimeInterval(TimeInterval(get() * 60)) },
-        set: {
-            let c = Calendar.current.dateComponents([.hour, .minute], from: $0)
-            set((c.hour ?? 0) * 60 + (c.minute ?? 0))
-        }
-    )
-}
-
 /// The decimal pad has no return key, so a screen with number boxes needs
 /// another way to put the keyboard away: a Done button above it, or a drag
 /// down on the screen. The Done button has to sit

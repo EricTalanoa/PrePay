@@ -7,3 +7,6 @@ DerivedData/
 .swiftpm/xcode/package.xcworkspace/contents.xcworkspacedata
 .netrc
 /xtool
+/App/*.xcodeproj
+/App/build
+/App/Assets.xcassets/AppIcon.appiconset/AppIcon.png
