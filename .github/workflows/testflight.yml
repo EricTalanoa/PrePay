@@ -1,0 +1,50 @@
+name: TestFlight
+
+# Builds the iPhone app and uploads it to TestFlight. Run it by hand from the
+# Actions tab. It needs four repository secrets; see the README.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: testflight
+
+jobs:
+  upload:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate the Xcode project
+        working-directory: ios/App
+        run: brew install --quiet xcodegen && xcodegen
+      - name: Build
+        working-directory: ios/App
+        shell: bash
+        # Unsigned here: the export below signs it with Apple's cloud-managed
+        # certificate, so no certificate has to be stored or created per run.
+        run: |
+          xcodebuild archive -project PrepayApp.xcodeproj -scheme PrepayApp -destination 'generic/platform=iOS' \
+            -archivePath build/Prepay.xcarchive -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}.${{ github.run_attempt }}" > archive.log 2>&1 \
+            || { grep -E "error:" archive.log | sort -u; tail -15 archive.log; exit 1; }
+      - name: Sign and upload
+        working-directory: ios/App
+        shell: bash
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          for v in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 APPLE_TEAM_ID; do
+            [ -n "${!v}" ] || { echo "::error::The $v secret is missing"; exit 1; }
+          done
+          key="$RUNNER_TEMP/AuthKey.p8"
+          trap 'rm -f "$key"' EXIT
+          (umask 077; printf '%s\n' "$ASC_KEY_P8" > "$key")
+          plutil -insert teamID -string "$APPLE_TEAM_ID" ExportOptions.plist
+          xcodebuild -exportArchive -archivePath build/Prepay.xcarchive -exportOptionsPlist ExportOptions.plist \
+            -exportPath build/export -allowProvisioningUpdates \
+            -authenticationKeyPath "$key" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"

@@ -20,11 +20,23 @@ final class AppModel {
     var draft = Day(date: todayIso(), startMin: 465, endMin: 465, lunch: true)
     var editing = false
 
+    /// Set by the UI tests: changes stay in memory and never reach the database.
+    var offline = false
+
     let client = SupabaseClient(supabaseURL: Config.supabaseURL, supabaseKey: Config.supabaseKey)
 
     // MARK: - session
 
     func start() async {
+        #if DEBUG
+        // The UI tests can't sign in, so they get an empty, offline account.
+        if ProcessInfo.processInfo.arguments.contains("-ui-testing") {
+            offline = true
+            resetDraft()
+            phase = .ready
+            return
+        }
+        #endif
         for await (_, session) in client.auth.authStateChanges {
             if let session {
                 email = session.user.email ?? ""
@@ -77,6 +89,7 @@ final class AppModel {
     }
 
     private func write(_ op: @escaping @Sendable (SupabaseClient) async throws -> Void) {
+        if offline { return }
         let client = client
         Task {
             do { try await op(client) } catch {

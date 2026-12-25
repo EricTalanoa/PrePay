@@ -41,6 +41,7 @@ struct SettingsView: View {
                             Label("New rate", systemImage: "arrow.up.right.circle")
                             Spacer()
                             DecimalField(placeholder: "0.00", value: $raiseRate)
+                                .accessibilityLabel("New rate")
                         }
                         Picker("Starts", selection: $raiseNext) {
                             Text("This period · \(fmtMD(pay.from))").tag(false)
@@ -68,9 +69,9 @@ struct SettingsView: View {
                     }
                     .pickerStyle(.segmented)
                     if customStart || !Self.presets.contains(s.defaultStartMin) {
-                        DatePicker(selection: minutesBinding({ model.data.settings.defaultStartMin },
-                                                                            { v in model.updateSettings { $0.defaultStartMin = v } }),
-                                   displayedComponents: .hourAndMinute) { Label("Clock in at", systemImage: "clock") }
+                        TimeRow(title: "Clock in at", icon: "clock", minutes: Binding(
+                            get: { model.data.settings.defaultStartMin },
+                            set: { v in model.updateSettings { $0.defaultStartMin = v } }))
                     }
                     Toggle(isOn: Binding(
                         get: { s.defaultLunch }, set: { v in model.updateSettings { $0.defaultLunch = v } })) {
@@ -167,6 +168,7 @@ struct SettingsView: View {
                 }
             }
             .paperBackground()
+            .keyboardDismissable()
             .navigationTitle("Settings")
         }
     }

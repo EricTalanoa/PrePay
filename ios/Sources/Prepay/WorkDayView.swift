@@ -30,10 +30,7 @@ struct WorkDayView: View {
                 }
 
                 Section {
-                    DatePicker(selection: Binding(
-                        get: { dparse(model.draft.date) },
-                        set: { model.draft.date = iso($0) }
-                    ), displayedComponents: .date) { Label("Date", systemImage: "calendar") }
+                    DateRow(title: "Date", icon: "calendar", date: $model.draft.date)
                     Picker("Entry", selection: $model.draft.mode) {
                         Text("Start / End").tag(Day.Mode.range)
                         Text("Total hours").tag(Day.Mode.total)
@@ -43,10 +40,8 @@ struct WorkDayView: View {
 
                 if d.mode == .range {
                     Section {
-                        DatePicker(selection: minutesBinding({ model.draft.startMin }, { model.draft.startMin = $0 }),
-                                   displayedComponents: .hourAndMinute) { Label("Clock in", systemImage: "arrow.right.circle") }
-                        DatePicker(selection: minutesBinding({ model.draft.endMin }, { model.draft.endMin = $0 }),
-                                   displayedComponents: .hourAndMinute) { Label("Clock out", systemImage: "arrow.left.circle") }
+                        TimeRow(title: "Clock in", icon: "arrow.right.circle", minutes: $model.draft.startMin)
+                        TimeRow(title: "Clock out", icon: "arrow.left.circle", minutes: $model.draft.endMin)
                         Toggle(isOn: $model.draft.lunch) {
                             Label {
                                 VStack(alignment: .leading, spacing: 2) {
@@ -63,6 +58,7 @@ struct WorkDayView: View {
                             Spacer()
                             DecimalField(placeholder: "0.00", value: Binding(
                                 get: { model.draft.totalHours ?? 0 }, set: { model.draft.totalHours = $0 }))
+                                .accessibilityLabel("Hours worked")
                         }
                     } header: { Text("Shift") }
                 }
@@ -89,6 +85,7 @@ struct WorkDayView: View {
                         } icon: { Image(systemName: "car") }
                         Spacer()
                         DecimalField(placeholder: "0", value: $model.draft.miles, width: 90)
+                            .accessibilityLabel("POV miles driven")
                     }
                 }
 
@@ -118,6 +115,7 @@ struct WorkDayView: View {
             }
             .sensoryFeedback(.success, trigger: saved)
             .paperBackground()
+            .keyboardDismissable()
             .navigationTitle(model.editing ? "Edit day" : "Work day")
         }
         .onChange(of: model.tab) { _, tab in
@@ -172,6 +170,7 @@ struct MoneyField: View {
             } icon: { Image(systemName: icon) }
             Spacer()
             DecimalField(placeholder: "0.00", value: $value, width: 120, size: 20)
+                .accessibilityLabel(title)
         }
     }
 }

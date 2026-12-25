@@ -19,18 +19,45 @@ jobs:
       - run: swift test
         working-directory: ios/PrepayCore
 
-  # Compiles the whole iPhone app against the iOS SDK.
+  # Taps through the app in the simulator, then builds it the way TestFlight
+  # gets it, unsigned.
   app:
-    runs-on: macos-15
+    runs-on: macos-26
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - name: Build for the iOS simulator
-        working-directory: ios
-        # The full log is thousands of lines: keep it in a file and print only
-        # the diagnostics and the verdict. A failed build fails the job.
+      - name: Generate the Xcode project
+        working-directory: ios/App
+        run: brew install --quiet xcodegen && xcodegen
+      # The full logs are thousands of lines: keep them in files and print only
+      # the diagnostics and the verdict. A failed step fails the job.
+      - name: UI tests
+        working-directory: ios/App
         shell: bash
         run: |
-          xcodebuild build -scheme Prepay -destination 'generic/platform=iOS Simulator' \
-            -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO > build.log 2>&1 \
-            || { grep -E "error:|warning:.*(Sendable|actor)" build.log | sort -u; tail -15 build.log; exit 1; }
-          grep -E "\*\* BUILD" build.log
+          # otherwise the simulator hides the on-screen keyboard
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          sim=$(xcrun simctl list devices available | grep -oE 'iPhone 1[6-9]( Pro)? \(' | head -1 | sed 's/ ($//')
+          echo "Simulator: $sim"
+          xcodebuild test -project PrepayApp.xcodeproj -scheme PrepayApp -destination "platform=iOS Simulator,name=$sim" \
+            -resultBundlePath build/ui.xcresult -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO > ui.log 2>&1 \
+            || { grep -E "error:|Test Case .*(passed|failed)" ui.log | sort -u | head -40; tail -15 ui.log; exit 1; }
+          grep -E "Test Case .*(passed|failed)" ui.log
+      - name: Build for release
+        working-directory: ios/App
+        shell: bash
+        run: |
+          xcodebuild archive -project PrepayApp.xcodeproj -scheme PrepayApp -destination 'generic/platform=iOS' \
+            -archivePath build/Prepay.xcarchive -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO > archive.log 2>&1 \
+            || { grep -E "error:" archive.log | sort -u; tail -15 archive.log; exit 1; }
+          app=build/Prepay.xcarchive/Products/Applications/Prepay.app
+          ls "$app"
+          plutil -p "$app/Info.plist"
+          test -f "$app/Prepay_Prepay.bundle/Badge.png"
+      - name: Keep the test screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-tests
+          path: ios/App/build/ui.xcresult
+          if-no-files-found: ignore
