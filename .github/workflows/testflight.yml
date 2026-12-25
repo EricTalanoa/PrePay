@@ -4,6 +4,12 @@ name: TestFlight
 # Actions tab. It needs four repository secrets; see the README.
 on:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: Build machine (GitHub often runs out of the Apple-silicon ones)
+        type: choice
+        options: [macos-26-intel, macos-26]
+        default: macos-26-intel
 
 permissions:
   contents: read
@@ -12,13 +18,19 @@ concurrency: testflight
 
 jobs:
   upload:
-    runs-on: macos-26
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Generate the Xcode project
         working-directory: ios/App
-        run: brew install --quiet xcodegen && xcodegen
+        # The release binary runs on Intel and Apple silicon; Homebrew may have
+        # to compile it on Intel.
+        run: |
+          curl -fsSLo "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
+          echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          "$RUNNER_TEMP/xcodegen/bin/xcodegen"
       - name: Build
         working-directory: ios/App
         shell: bash
